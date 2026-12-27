@@ -569,7 +569,7 @@ class LogControl(UIControl):
             self.log.press(at.y, self._cell(at))
         elif kind == MouseEventType.MOUSE_MOVE and mouse_event.button == MouseButton.LEFT:
             self.log.drag(at.y, self._cell(at))
-        elif kind == MouseEventType.MOUSE_UP:
+        elif kind == MouseEventType.MOUSE_UP and mouse_event.button not in (MouseButton.RIGHT, MouseButton.MIDDLE):
             cell = self._cell(at)
             with self.log.lock:
                 moved = (self.log.sel is not None and not self.log.word

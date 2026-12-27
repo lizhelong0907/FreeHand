@@ -3,6 +3,7 @@ while ScreenLog selects by display cell — wide characters (CJK, emoji) take tw
 must be converted, and the cell the drag is released on belongs to the selection."""
 from __future__ import annotations
 
+import pytest
 from prompt_toolkit.data_structures import Point
 from prompt_toolkit.mouse_events import MouseButton, MouseEvent, MouseEventType
 
@@ -18,8 +19,9 @@ def log_with(text: str, height: int = 10) -> tui.ScreenLog:
     return log
 
 
-def send(control: tui.LogControl, kind: MouseEventType, x: int, y: int = 0) -> None:
-    control.mouse_handler(MouseEvent(Point(x=x, y=y), kind, MouseButton.LEFT, frozenset()))
+def send(control: tui.LogControl, kind: MouseEventType, x: int, y: int = 0,
+         button: MouseButton = MouseButton.LEFT) -> None:
+    control.mouse_handler(MouseEvent(Point(x=x, y=y), kind, button, frozenset()))
 
 
 def drag(text: str, start: int, end: int) -> tuple[str, tui.ScreenLog]:
@@ -46,6 +48,23 @@ def test_the_release_cell_is_part_of_the_selection():
     send(control, MouseEventType.MOUSE_MOVE, 9)
     send(control, MouseEventType.MOUSE_UP, 10)
     assert log.selected() == "world"
+
+
+@pytest.mark.parametrize("button", [MouseButton.RIGHT, MouseButton.MIDDLE])
+def test_non_left_click_leaves_selection_and_clipboard_unchanged(button):
+    log = log_with("中文abc🙂测试xyz")
+    copied = []
+    log.on_copy = copied.append
+    control = tui.LogControl(log)
+    send(control, MouseEventType.MOUSE_DOWN, 2)
+    send(control, MouseEventType.MOUSE_MOVE, 5)
+    send(control, MouseEventType.MOUSE_UP, 6)
+    assert copied == ["abc🙂测"]
+
+    send(control, MouseEventType.MOUSE_DOWN, 9, button=button)
+    send(control, MouseEventType.MOUSE_UP, 9, button=button)
+    assert log.selected() == "abc🙂测"
+    assert copied == ["abc🙂测"]
 
 
 def test_a_double_click_on_a_cjk_word_takes_the_word():
