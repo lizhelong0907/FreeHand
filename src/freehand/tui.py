@@ -572,7 +572,8 @@ class LogControl(UIControl):
         elif kind == MouseEventType.MOUSE_UP:
             cell = self._cell(at)
             with self.log.lock:
-                moved = self.log.sel is not None and self.log.sel[1] != (self.log.top + at.y, cell)
+                moved = (self.log.sel is not None and not self.log.word
+                         and self.log.sel[1] != (self.log.top + at.y, cell))
             if moved:                        # the release cell is part of the drag; a click on an edge scrolls not
                 self.log.drag(at.y, cell)
             self.log.release()

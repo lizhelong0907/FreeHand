@@ -50,10 +50,26 @@ def test_the_release_cell_is_part_of_the_selection():
 
 def test_a_double_click_on_a_cjk_word_takes_the_word():
     log = log_with(" 中文 abc")
+    copied = []
+    log.on_copy = copied.append
     control = tui.LogControl(log)
     send(control, MouseEventType.MOUSE_DOWN, 1)
+    send(control, MouseEventType.MOUSE_UP, 1)
     send(control, MouseEventType.MOUSE_DOWN, 1)
-    assert log.selected() == "中文"
+    send(control, MouseEventType.MOUSE_UP, 1)
+    assert copied == ["中文"]
+
+
+def test_a_double_click_on_an_ascii_word_copies_the_whole_word():
+    log = log_with(" hello world")
+    copied = []
+    log.on_copy = copied.append
+    control = tui.LogControl(log)
+    send(control, MouseEventType.MOUSE_DOWN, 2)
+    send(control, MouseEventType.MOUSE_UP, 2)
+    send(control, MouseEventType.MOUSE_DOWN, 2)
+    send(control, MouseEventType.MOUSE_UP, 2)
+    assert copied == ["hello"]
 
 
 def test_a_drag_after_wide_characters_lines_up_with_the_pointer():
