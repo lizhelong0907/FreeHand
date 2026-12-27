@@ -12,7 +12,7 @@ from freehand import tui
 
 def log_with(text: str, height: int = 10) -> tui.ScreenLog:
     log = tui.ScreenLog()
-    log.lines = [text, ""]
+    log.write(text + "\n")
     log.view(height)
     copied = []
     log.on_copy = copied.append
@@ -39,6 +39,16 @@ def test_a_drag_over_cjk_text_selects_the_pointered_cells():
     # 中0-1 文2-3 a4 b5 c6 中7-8 文9-10 d11 e12 f13; characters 中0 文1 a2 b3 c4 中5 文6 d7 e8 f9
     text, _ = drag("中文abc中文def", 2, 10)
     assert text == "abc中文def"
+
+
+def test_reverse_drag_without_move_includes_emoji_on_legacy_mouse_up():
+    log = log_with("中文🙂abc尾")
+    copied = []
+    log.on_copy = copied.append
+    control = tui.LogControl(log)
+    send(control, MouseEventType.MOUSE_DOWN, 5)
+    send(control, MouseEventType.MOUSE_UP, 2, button=MouseButton.UNKNOWN)
+    assert copied == ["🙂abc"]
 
 
 def test_the_release_cell_is_part_of_the_selection():
@@ -97,14 +107,16 @@ def test_a_drag_after_wide_characters_lines_up_with_the_pointer():
     assert text == "abc"
 
 
-def test_a_click_on_the_edge_without_moving_does_not_scroll_the_log():
+@pytest.mark.parametrize("row", [0, 2])
+def test_a_click_on_the_edge_without_moving_does_not_scroll_the_log(row):
     log = log_with("line\n" * 5 + "end", height=3)
+    log.scroll(2)
     log.view(3)
-    log.scroll(-2)
     top = log.top
     control = tui.LogControl(log)
-    send(control, MouseEventType.MOUSE_DOWN, 0)
-    send(control, MouseEventType.MOUSE_UP, 0)
+    send(control, MouseEventType.MOUSE_DOWN, 0, y=row)
+    send(control, MouseEventType.MOUSE_UP, 0, y=row)
+    log.view(3)
     assert log.top == top
 
 
